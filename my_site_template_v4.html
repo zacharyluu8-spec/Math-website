@@ -162,5 +162,68 @@ input[type=url]{padding:9px;border:1px solid #ccd0d5;border-radius:7px;min-width
  setEditing(false);
 })();
 </script>
+
+<style>
+.url-bar-container {
+  display: flex;
+  gap: 8px;
+  max-width: 650px;
+  margin: 25px auto;
+  padding: 10px;
+}
+
+.url-bar-container input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #888;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.url-bar-container button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  background: #3478f6;
+  color: white;
+}
+</style>
+
+<div class="url-bar-container">
+  <input
+    id="websiteAddress"
+    type="text"
+    placeholder="Enter a website address..."
+  />
+  <button onclick="openWebsite()">Go</button>
+</div>
+
+<script>
+function openWebsite() {
+  let address = document.getElementById("websiteAddress").value.trim();
+
+  if (!address) return;
+
+  if (!/^https?:\/\//i.test(address)) {
+    address = "https://" + address;
+  }
+
+  try {
+    const url = new URL(address);
+
+    if (url.protocol !== "https:" && url.protocol !== "http:") return;
+
+    window.open(url.href, "_blank", "noopener,noreferrer");
+  } catch {
+    alert("Please enter a valid website address.");
+  }
+}
+
+document.getElementById("websiteAddress").addEventListener("keydown", function(event) {
+  if (event.key === "Enter") openWebsite();
+});
+</script>
 </body>
 </html>
