@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Website</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:#202124;background:#f6f7f9}
+header{background:white;border-bottom:1px solid #ddd;padding:14px 5%;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-weight:bold}.site-title{font-size:18px;border:0;font-weight:bold;flex:1;min-width:150px;padding:8px}
+button{border:1px solid #ccd0d5;background:white;border-radius:7px;padding:10px 13px;cursor:pointer;font-weight:600}
+button.primary{background:#2864dc;color:white;border-color:#2864dc}
+.toolbar{display:none;background:#fff;padding:10px 5%;border-bottom:1px solid #ddd;gap:8px;flex-wrap:wrap;align-items:center}
+body.editing .toolbar{display:flex}
+main{max-width:950px;margin:30px auto;padding:0 18px}
+.hero{background:#dfe8fb;text-align:center;padding:58px 20px;border-radius:14px;margin-bottom:18px}
+.hero h1{font-size:clamp(30px,5vw,46px);margin:0 0 12px}.hero p{margin:0;color:#46536a}
+.section{background:white;border:1px solid #e1e4e8;border-radius:12px;padding:24px;margin:16px 0}
+.section h2{margin-top:0}.section p{line-height:1.6;white-space:pre-wrap}
+body.editing [contenteditable="true"]{outline:2px dashed #2864dc;outline-offset:4px;cursor:text}
+.section-controls{display:none;gap:8px;margin-top:15px;flex-wrap:wrap}
+body.editing .section-controls{display:flex}
+a{color:#2864dc}footer{text-align:center;color:#687078;padding:30px}
+.note{text-align:center;color:#687078;font-size:13px;margin:25px}
+input[type=url]{padding:9px;border:1px solid #ccd0d5;border-radius:7px;min-width:220px}
+</style>
+</head>
+<body>
+<header>
+ <span class="brand">✦ My Site <small style="color:#687078;font-weight:400">V4</small></span>
+ <input class="site-title" id="siteTitle" value="My Website" aria-label="Website title">
+ <button id="editToggle" class="primary" type="button">Edit page</button>
+</header>
+<div class="toolbar" id="toolbar">
+ <strong>Editing tools</strong>
+ <button type="button" id="addSection">＋ Add section</button>
+ <button type="button" id="addLink">Insert link</button>
+ <button type="button" id="savePage">Save changes</button>
+ <span id="status" aria-live="polite"></span>
+</div>
+<main id="page">
+ <section class="hero">
+  <h1 contenteditable="false">Welcome to my website</h1>
+  <p contenteditable="false">A blank space for your ideas. Edit this text and make it yours.</p>
+ </section>
+ <section class="section">
+  <h2 contenteditable="false">About this site</h2>
+  <p contenteditable="false">Add your own text, links, announcements, or anything else you want visitors to see.</p>
+  <div class="section-controls">
+   <button type="button" data-move="up">Move up</button>
+   <button type="button" data-move="down">Move down</button>
+   <button type="button" data-delete>Delete section</button>
+  </div>
+ </section>
+
+ <section class="section" id="multiplication-generator">
+  <h2>Random Multiplication Generator</h2>
+  <p>Generate a new multiplication equation whenever you want.</p>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0">
+   <label for="maxFactor">Largest number:</label>
+   <select id="maxFactor" style="padding:9px;border:1px solid #ccd0d5;border-radius:7px">
+    <option value="10">10</option><option value="12" selected>12</option><option value="20">20</option><option value="50">50</option><option value="100">100</option>
+   </select>
+   <button type="button" class="primary" id="generateEquation">Generate equation</button>
+   <button type="button" id="showAnswer">Show answer</button>
+  </div>
+  <div id="equation" aria-live="polite" style="font-size:clamp(28px,5vw,42px);font-weight:bold;text-align:center;padding:24px;background:#f0f4fc;border-radius:10px">Press “Generate equation” to begin.</div>
+  <p id="answer" aria-live="polite" style="text-align:center;font-weight:bold;margin-bottom:0"></p>
+ </section>
+</main>
+<p class="note">Choose “Edit page” to customize this site. Your edits can be saved in this browser.</p>
+<footer contenteditable="false">Made with My Site</footer>
+<script>
+(function(){
+ const body=document.body, toggle=document.getElementById('editToggle');
+ const page=document.getElementById('page'), status=document.getElementById('status');
+ let editing=false,lastRange=null;
+ function editableNodes(){
+   page.querySelectorAll('h1,h2,p').forEach(el=>el.contentEditable=editing?'true':'false');
+   document.querySelector('footer').contentEditable=editing?'true':'false';
+ }
+ function setEditing(value){
+   editing=value;body.classList.toggle('editing',editing);
+   toggle.textContent=editing?'Done editing':'Edit page';
+   toggle.classList.toggle('primary',!editing);
+   editableNodes();
+   status.textContent=editing?'Click text to edit it.':'';
+ }
+ toggle.addEventListener('click',()=>setEditing(!editing));
+ document.getElementById('addSection').addEventListener('click',()=>{
+   if(!editing)return;
+   const section=document.createElement('section');
+   section.className='section';
+   section.innerHTML='<h2 contenteditable="true">New section</h2><p contenteditable="true">Click here to add your content.</p><div class="section-controls"><button type="button" data-move="up">Move up</button><button type="button" data-move="down">Move down</button><button type="button" data-delete>Delete section</button></div>';
+   page.appendChild(section);section.querySelector('h2').focus();
+ });
+ document.addEventListener('selectionchange',()=>{
+   const sel=window.getSelection();
+   if(editing&&sel&&sel.rangeCount&& !sel.isCollapsed){
+     const r=sel.getRangeAt(0), node=r.commonAncestorContainer;
+     const el=node.nodeType===1?node:node.parentElement;
+     if(el&&page.contains(el))lastRange=r.cloneRange();
+   }
+ });
+ document.getElementById('addLink').addEventListener('click',()=>{
+   if(!editing){status.textContent='Click Edit page first.';return;}
+   const sel=window.getSelection();
+   if(lastRange){sel.removeAllRanges();sel.addRange(lastRange);}
+   if(!sel||sel.isCollapsed||!sel.toString().trim()){
+     status.textContent='Highlight the text you want to link, then click Insert link.';return;
+   }
+   let url=prompt('Enter a website address:','https://');
+   if(!url)return;
+   url=url.trim();if(!/^https?:\/\//i.test(url))url='https://'+url;
+   try{new URL(url);}catch(e){status.textContent='Please enter a valid web address.';return;}
+   const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+   try{a.appendChild(lastRange.extractContents());lastRange.insertNode(a);status.textContent='Link added.';lastRange=null;}
+   catch(e){status.textContent='Could not add link. Select text within one paragraph and try again.';}
+ });
+ page.addEventListener('click',e=>{
+   const section=e.target.closest('.section');if(!section)return;
+   if(e.target.hasAttribute('data-delete'))section.remove();
+   if(e.target.dataset.move==='up'&&section.previousElementSibling)page.insertBefore(section,section.previousElementSibling);
+   if(e.target.dataset.move==='down'&&section.nextElementSibling)page.insertBefore(section.nextElementSibling,section);
+ });
+ document.getElementById('savePage').addEventListener('click',()=>{
+   try{
+     localStorage.setItem('mySiteTemplateV4Content',page.innerHTML);
+     localStorage.setItem('mySiteTemplateV4Title',document.getElementById('siteTitle').value);
+     status.textContent='Saved in this browser.';
+   }catch(e){status.textContent='Could not save in this browser.';}
+ });
+ try{
+   const saved=localStorage.getItem('mySiteTemplateV4Content');
+   const title=localStorage.getItem('mySiteTemplateV4Title');
+   if(saved)page.innerHTML=saved;
+   if(title!==null)document.getElementById('siteTitle').value=title;
+ }catch(e){}
+ document.getElementById('siteTitle').addEventListener('input',e=>{
+   document.title=e.target.value||'My Website';
+ });
+
+ const generateButton=document.getElementById('generateEquation');
+ const answerButton=document.getElementById('showAnswer');
+ const maxFactor=document.getElementById('maxFactor');
+ const equation=document.getElementById('equation');
+ const answer=document.getElementById('answer');
+ let currentAnswer=null;
+ generateButton.addEventListener('click',()=>{
+   const max=Math.max(1,parseInt(maxFactor.value,10)||12);
+   const a=Math.floor(Math.random()*max)+1;
+   const b=Math.floor(Math.random()*max)+1;
+   currentAnswer=a*b;
+   equation.textContent=a+' × '+b+' = ?';
+   answer.textContent='';
+ });
+ answerButton.addEventListener('click',()=>{
+   if(currentAnswer===null){answer.textContent='Generate an equation first.';return;}
+   answer.textContent='Answer: '+currentAnswer;
+ });
+
+ setEditing(false);
+})();
+</script>
+</body>
+</html>
